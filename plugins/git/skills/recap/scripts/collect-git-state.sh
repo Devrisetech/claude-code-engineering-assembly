@@ -98,7 +98,11 @@ report_repo() {
   fi
 
   # --- working tree ---------------------------------------------------------
-  porcelain=$("$GIT_BIN" -C "$dir" status --porcelain=v1 2>/dev/null)
+  # --ignore-submodules=all: a submodule whose checked-out HEAD has simply
+  # moved past the superproject's recorded gitlink (the normal state right
+  # after the fetch step, before this sync step runs) must not count as a
+  # dirty superproject -- see the same flag's rationale in git-common.sh.
+  porcelain=$("$GIT_BIN" -C "$dir" status --porcelain=v1 --ignore-submodules=all 2>/dev/null)
   if [ -z "$porcelain" ]; then
     worktree="clean"
   else
@@ -121,7 +125,10 @@ report_repo() {
     # remote, not from a `--repo` flag here, so it must be run from inside
     # $dir -- otherwise every submodule's lookup silently queries whichever
     # repo the caller's cwd happens to be in (e.g. the superproject).
-    prs=$(cd "$dir" && "$GH_BIN" pr list \
+    # The whole group's stderr (including a failing `cd`) goes to $err, so a
+    # vanished submodule directory still leaves a named cause below instead of
+    # an empty "prs: unavailable -- ".
+    if ! prs=$({ cd "$dir" && "$GH_BIN" pr list \
             --head "$branch" \
             --state all \
             --limit 10 \
@@ -130,9 +137,8 @@ report_repo() {
                     if .state == "OPEN"   then (if .isDraft then "draft" else "ready" end)
                     elif .state == "MERGED" then "merged"
                     else "closed" end
-                  )] \(.title) -- \(.url)"' \
-            2>"$err")
-    if [ $? -ne 0 ]; then
+                  )] \(.title) -- \(.url)"'; } \
+            2>"$err"); then
       echo "prs:      unavailable -- $(head -n1 "$err")"
     elif [ -z "$prs" ]; then
       echo "prs:      none for branch '$branch'"

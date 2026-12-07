@@ -2,7 +2,6 @@
 name: launch-status
 description: Reports the git plugin's most recent SessionStart fetch/attach result. Read-only, human-invoked only (disable-model-invocation).
 disable-model-invocation: true
-allowed-tools: Bash(cat *) Bash(bash *collect-refs.sh*)
 ---
 
 # Git plugin launch status

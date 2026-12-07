@@ -103,9 +103,11 @@ if ! git_fetch_disabled; then
     elif [[ "$branches_ok" -eq 1 ]]; then
         add_warning "fetched branches but could not prune tags against $REMOTE ($tags_reason)"
     elif [[ "$tags_ok" -eq 1 ]]; then
-        add_warning "pruned tags against $REMOTE but could not fetch $REMOTE ($branches_reason)"
+        # `fetch --all` touches every configured remote, not just $REMOTE, so
+        # a failure here cannot be pinned on $REMOTE specifically.
+        add_warning "pruned tags against $REMOTE but could not fetch all remotes ($branches_reason)"
     else
-        add_warning "could not fetch $REMOTE ($branches_reason)"
+        add_warning "could not fetch all remotes ($branches_reason)"
     fi
 fi
 

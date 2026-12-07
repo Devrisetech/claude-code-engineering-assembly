@@ -4,6 +4,7 @@
 # submodule must cost that line of the report, not the whole run.
 set -uo pipefail
 
+# shellcheck source=../../../hooks/lib/git-common.sh
 source "$(dirname "${BASH_SOURCE[0]}")/../../../hooks/lib/git-common.sh" 2>/dev/null || {
     echo "git: cannot load hooks/lib/git-common.sh; plugin layout is broken."
     exit 0

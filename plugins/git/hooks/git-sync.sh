@@ -3,9 +3,12 @@
 # ============================================================================
 # git-sync.sh - attach this working tree to the remote default branch
 #
-# Network-free: this worker never fetches. The SessionStart hook's fetch step
-# refreshes the remote-tracking refs first - same run, same plugin - and this
-# script reads them. Two things happen, in this order:
+# Network-free for the superproject: this script itself never fetches. The
+# SessionStart hook's fetch step refreshes the superproject's remote-tracking
+# refs first - same run, same plugin - and this script reads them. Step 2
+# below (ensure-submodules.sh) may still fetch a submodule's own remote on
+# demand, when its gitlink commit is not yet in that submodule's local object
+# store. Two things happen, in this order:
 #
 #   1. the branch the tree is ON is fast-forwarded to <remote>/<default>, where
 #      <default> is `main` falling back to `master`      -> sync_current_branch
