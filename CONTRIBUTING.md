@@ -47,7 +47,7 @@ Run these before you push:
 
 ```bash
 claude plugin validate .            # marketplace and every plugin manifest
-bash plugins/git/tests/run.sh       # if you touched plugins/git
+bash tests/git/run.sh       # if you touched plugins/git
 ```
 
 Both must pass. Then install the plugin from your local marketplace and exercise the change in a real session.

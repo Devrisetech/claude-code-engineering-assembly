@@ -74,16 +74,17 @@ claude-code-engineering-assembly/
 ├── .claude-plugin/
 │   └── marketplace.json        # Marketplace index (lists every plugin)
 ├── .github/                    # Issue/PR templates, workflows
-└── plugins/
-    └── <plugin-name>/
-        ├── .claude-plugin/
-        │   └── plugin.json     # Plugin manifest (name, description, version, author, homepage, repository, license)
-        ├── .mcp.json           # MCP server definitions (optional)
-        ├── agents/             # Subagent definitions (optional)
-        ├── hooks/              # Event hooks (optional)
-        ├── skills/             # Skill definitions (optional)
-        ├── tests/              # Test suite (optional)
-        └── README.md           # Plugin documentation
+├── plugins/
+│   └── <plugin-name>/
+│       ├── .claude-plugin/
+│       │   └── plugin.json     # Plugin manifest (name, description, version, author, homepage, repository, license)
+│       ├── .mcp.json           # MCP server definitions (optional)
+│       ├── agents/             # Subagent definitions (optional)
+│       ├── hooks/              # Event hooks (optional)
+│       ├── skills/             # Skill definitions (optional)
+│       └── README.md           # Plugin documentation
+└── tests/
+    └── <plugin-name>/          # Plugin test suite (optional), kept out of the installed plugin
 ```
 
 A plugin ships only the components it needs:
@@ -104,7 +105,7 @@ claude plugin validate .
 Run the git plugin's test suite (no network needed):
 
 ```bash
-bash plugins/git/tests/run.sh
+bash tests/git/run.sh
 ```
 
 To try your changes, add your local checkout as a marketplace with `/plugin marketplace add ./` and install from it. [CONTRIBUTING.md](CONTRIBUTING.md) has the full workflow, including the version-bump rule.

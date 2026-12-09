@@ -5,7 +5,7 @@
 # hook scripts against them. Nothing here touches the machine's own repos, and
 # no test needs network access - "origin" is a local bare repo.
 
-HOOKS="$(cd "$(dirname "${BASH_SOURCE[0]}")/../hooks" && pwd)"
+HOOKS="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../plugins/git/hooks" && pwd)"
 
 PASS=0
 FAIL=0
