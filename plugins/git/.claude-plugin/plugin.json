@@ -1,7 +1,7 @@
 {
   "name": "git",
   "description": "Puts a git project into a known-good state at SessionStart: fetches and prunes every remote, then fast-forwards the current worktree branch, and populates and fast-forwards top-level submodules to their recorded targets. Fast-forward only, never fails a session, and a no-op outside a git repo; each step has an off switch. Adds read-only launch-status and recap skills that report branch, tracking-remote, and PR state for the superproject and each submodule.",
-  "version": "0.9.1",
+  "version": "0.9.2",
   "author": {
     "name": "Devrise Technology",
     "email": "hello@devrisetech.com"
