@@ -10,7 +10,7 @@ set -uo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
-RECAP="$(cd "$(dirname "${BASH_SOURCE[0]}")/../skills/recap/scripts" && pwd)/collect-git-state.sh"
+RECAP="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../plugins/git/skills/recap/scripts" && pwd)/collect-git-state.sh"
 
 SANDBOX="$(sandbox recap-prs)"
 trap 'rm -rf "$SANDBOX"' EXIT

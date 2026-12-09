@@ -2,7 +2,7 @@
 # Runs every git plugin test. No arguments, no setup, no network: each test
 # builds its own throwaway repositories under $TMPDIR and removes them again.
 #
-#     bash plugins/git/tests/run.sh
+#     bash tests/git/run.sh
 #
 # Exits non-zero if any test fails.
 set -uo pipefail
@@ -12,7 +12,7 @@ readonly DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 failed=0
 
 echo "### syntax"
-for f in "$DIR"/../hooks/*.sh "$DIR"/../hooks/lib/*.sh "$DIR"/../skills/*/scripts/*.sh "$DIR"/*.sh; do
+for f in "$DIR"/../../plugins/git/hooks/*.sh "$DIR"/../../plugins/git/hooks/lib/*.sh "$DIR"/../../plugins/git/skills/*/scripts/*.sh "$DIR"/*.sh; do
     if bash -n "$f"; then
         echo "  PASS  $(basename "$f")"
     else

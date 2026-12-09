@@ -59,7 +59,7 @@ The root `README.md` is the public face of the repo. Keep it aligned with the co
 ### Development model
 
 1. Validate the marketplace and every manifest: `claude plugin validate .` (and `claude plugin validate plugins/<name>` for one plugin).
-2. When touching the `git` plugin, run its suite: `bash plugins/git/tests/run.sh`.
+2. When touching the `git` plugin, run its suite: `bash tests/git/run.sh`.
 3. Install locally and exercise the change:
 
    ```

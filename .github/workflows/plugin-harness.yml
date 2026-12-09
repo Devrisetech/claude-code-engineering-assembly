@@ -15,7 +15,7 @@
 #   - validate-plugins : `claude plugin validate --strict` on every plugin and marketplace under the
 #       root globs, plus every local plugin a marketplace lists. Fails on any error-level finding;
 #       warnings and notes are reported but do not fail. Skips to success when no plugin files change.
-#   - git-tests : runs `bash plugins/git/tests/run.sh` when the PR touches `plugins/git/`; otherwise
+#   - git-tests : runs `bash tests/git/run.sh` when the PR touches `plugins/git/` or `tests/git/`; otherwise
 #       reports success without running it.
 #   - ai-review-status : passes when the PR head commit carries a commit status named
 #       $AI_REVIEW_CONTEXT, in any state. The agent posts it after the plugin review that the
@@ -73,7 +73,7 @@ jobs:
               .claude-plugin/*|plugins/*/*) plugins=true ;;
             esac
             case "$f" in
-              plugins/git/*) git=true ;;
+              plugins/git/*|tests/git/*) git=true ;;
             esac
           done <<< "$files"
           echo "plugins=$plugins" >> "$GITHUB_OUTPUT"
@@ -84,7 +84,7 @@ jobs:
             echo "| Group | Changed |"
             echo "|---|---|"
             echo "| plugins (\`.claude-plugin/**\`, \`plugins/*/**\`) | $plugins |"
-            echo "| git (\`plugins/git/**\`) | $git |"
+            echo "| git (\`plugins/git/**\`, \`tests/git/**\`) | $git |"
           } >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
 
   validate-plugins:
@@ -219,7 +219,7 @@ jobs:
           {
             echo "## git plugin tests"
             echo
-            echo "⏭️ Skipped — no files under \`plugins/git/\` changed in this PR."
+            echo "⏭️ Skipped — no files under \`plugins/git/\` or \`tests/git/\` changed in this PR."
           } >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"
 
       - uses: actions/checkout@v7
@@ -233,14 +233,14 @@ jobs:
           set -uo pipefail
           SUMMARY="${GITHUB_STEP_SUMMARY:-/dev/stdout}"
 
-          out="$(bash plugins/git/tests/run.sh 2>&1)"; rc=$?
+          out="$(bash tests/git/run.sh 2>&1)"; rc=$?
           {
             echo "## git plugin tests"
             echo
             if [ "$rc" -eq 0 ]; then
-              echo "✅ \`bash plugins/git/tests/run.sh\` passed."
+              echo "✅ \`bash tests/git/run.sh\` passed."
             else
-              echo "❌ \`bash plugins/git/tests/run.sh\` failed (exit $rc)."
+              echo "❌ \`bash tests/git/run.sh\` failed (exit $rc)."
             fi
             echo
             echo "<details open><summary>Test output</summary>"

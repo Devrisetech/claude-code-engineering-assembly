@@ -8,7 +8,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 export GIT_ALLOW_PROTOCOL=file
 
-COLLECT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../skills/launch-status/scripts" && pwd)/collect-refs.sh"
+COLLECT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../plugins/git/skills/launch-status/scripts" && pwd)/collect-refs.sh"
 
 SANDBOX="$(sandbox refs)"
 trap 'rm -rf "$SANDBOX"' EXIT

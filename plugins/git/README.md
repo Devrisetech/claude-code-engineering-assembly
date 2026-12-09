@@ -207,32 +207,38 @@ git/
 │   ├── git-sync.sh             # worker: fast-forward the current branch, then chain the submodules
 │   ├── ensure-submodules.sh    # worker: populate (one level, or recursive) + attach + fast-forward submodules
 │   └── lib/git-common.sh       # shared helpers (repo/remote resolution, status, reporting)
-├── skills/
-│   ├── launch-status/
-│   │   ├── SKILL.md            # read-only: current refs + this session's latest fetch + attach status
-│   │   └── scripts/collect-refs.sh
-│   └── recap/
-│       ├── SKILL.md
-│       └── scripts/collect-git-state.sh
-└── tests/
-    ├── run.sh                  # every test; no arguments, no network
-    ├── lib.sh                  # throwaway-repo scaffolding + assertions
-    ├── test-fetch-prune.sh
-    ├── test-fetch-prune-tags-multiremote.sh
-    ├── test-fetch-before-attach.sh
-    ├── test-fetch-fail.sh
-    ├── test-merge-sync.sh
-    ├── test-submodule-sync.sh
-    ├── test-submodule-recursive.sh
-    ├── test-stale-session-branch.sh
-    ├── test-detached-noop.sh
-    ├── test-disable-switch.sh
-    ├── test-launch-status-refs.sh
-    └── test-recap-submodule-prs.sh
+└── skills/
+    ├── launch-status/
+    │   ├── SKILL.md            # read-only: current refs + this session's latest fetch + attach status
+    │   └── scripts/collect-refs.sh
+    └── recap/
+        ├── SKILL.md
+        └── scripts/collect-git-state.sh
+```
+
+The test suite lives at the repository root under `tests/git/` (not under the plugin),
+so it is not shipped with the installed plugin, which carries only `hooks/` and `skills/`:
+
+```
+tests/git/
+├── run.sh                      # every test; no arguments, no network
+├── lib.sh                      # throwaway-repo scaffolding + assertions
+├── test-fetch-prune.sh
+├── test-fetch-prune-tags-multiremote.sh
+├── test-fetch-before-attach.sh
+├── test-fetch-fail.sh
+├── test-merge-sync.sh
+├── test-submodule-sync.sh
+├── test-submodule-recursive.sh
+├── test-stale-session-branch.sh
+├── test-detached-noop.sh
+├── test-disable-switch.sh
+├── test-launch-status-refs.sh
+└── test-recap-submodule-prs.sh
 ```
 
 ```bash
-bash plugins/git/tests/run.sh
+bash tests/git/run.sh
 ```
 
 Each test builds its own bare "remote" and clones under `$TMPDIR`, runs the real hook
