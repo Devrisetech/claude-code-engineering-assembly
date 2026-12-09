@@ -40,8 +40,10 @@ operator asks "am I behind?" — re-run with a fetch first:
 RECAP_FETCH=1 bash ${CLAUDE_SKILL_DIR}/scripts/collect-git-state.sh
 ```
 
-Use that form whenever the invocation mentions fetching or freshness — `/git:recap and fetch first`,
-`/git:recap --fetch`, "am I behind?" — and otherwise keep the default, which touches no network.
+Use that form when `$ARGUMENTS` asks for it (e.g. `--fetch`, `fetch first`) or the invocation otherwise
+mentions fetching or freshness — "am I behind?" — and otherwise keep the default, which touches no
+network. (The script itself takes no flag; `--fetch` here is a cue for you to set `RECAP_FETCH=1`,
+not an argument the script parses.)
 
 Report degraded fields exactly as printed rather than working around them. Each one
 names its own cause and its own fix:

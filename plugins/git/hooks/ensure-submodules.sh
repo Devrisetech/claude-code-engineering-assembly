@@ -193,7 +193,11 @@ ensure_branch() {
         return 0
     fi
 
-    add_warning "could not attach $path to $BRANCH ($(capture_reason)); run: git -C '$sub' ${cmd[*]}"
+    # %q-quote each argument so the suggested command is copy-pasteable even
+    # when $BRANCH contains a space or another shell-special character.
+    local cmd_display
+    cmd_display="$(printf '%q ' "${cmd[@]}")"
+    add_warning "could not attach $path to $BRANCH ($(capture_reason)); run: git -C '$sub' ${cmd_display% }"
     return 1
 }
 
