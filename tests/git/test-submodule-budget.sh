@@ -53,7 +53,7 @@ check "it returned within seconds of the budget, not after the hang" "yes" \
 check "the timeout warning names the budget" "yes" \
       "$([[ "$out" == *"could not initialize slow within 2s"* ]] && echo yes || echo no)"
 check "and the command to run by hand" "yes" \
-      "$([[ "$out" == *"submodule update --init -- 'slow'"* ]] && echo yes || echo no)"
+      "$([[ "$out" == *"submodule update --init -- slow"* ]] && echo yes || echo no)"
 check "the later submodule is skipped, not started" "yes" \
       "$([[ "$out" == *"skipped fast: the 2s submodule budget is spent"* ]] && echo yes || echo no)"
 check "no half-populated slow is left" "no" "$([[ -e "$CLONE/slow/.git" ]] && echo yes || echo no)"
