@@ -8,6 +8,10 @@
 #      submodules are left alone, not initialized - unless
 #      GIT_PLUGIN_SUBMODULE_INIT_RECURSIVE is set to `1` or `true`, in which
 #      case every not-yet-populated submodule beneath it is populated too
+#      Population is bounded: one shared time budget
+#      (GIT_PLUGIN_SUBMODULE_INIT_BUDGET, default 240s) for the whole run, a
+#      `--depth 1` for a submodule declared `shallow = true`, and removal of
+#      whatever a failed or timed-out clone left behind.
 #   2. it sits on a local branch whose name matches the superproject's branch,
 #      instead of the detached HEAD `git submodule update` leaves behind
 #   3. that branch is reconciled with the commit the superproject currently records
@@ -72,6 +76,10 @@ source "$SCRIPT_DIR/lib/git-common.sh"
 START_DIR="$PWD"
 REPO_ROOT=""
 BRANCH=""
+# Seconds allowed for populating submodules (submodule_budget), and the
+# $SECONDS value at which that runs out (0 = no limit).
+BUDGET=0
+DEADLINE=0
 
 usage() {
     cat <<EOF
@@ -140,11 +148,81 @@ resolve_context() {
     fi
 }
 
+# Initialize one submodule: `git submodule update --init` inside $repo, bounded
+# by what is left of the run's budget (see submodule_budget).
+#
+# Two guards against the failure this exists to prevent - a clone that outlives
+# the hook's kill timeout and leaves a half-populated submodule that every later
+# session then mistakes for a populated one:
+#   - `--depth 1` for a submodule declared `shallow = true`. git honors that key
+#     for the initial clone only; the follow-up fetch of the commit the
+#     superproject pins is otherwise full-history, which for a large vendored
+#     tree is gigabytes.
+#   - whatever this call created is removed again when it fails or times out, so
+#     the next session starts clean instead of finding a `.git` file and skipping.
+#
+# $1 repo holding the submodule, $2 its name, $3 its path under $repo, $4 its
+# path relative to the superproject (for messages). Returns non-zero on failure.
+init_submodule() {
+    local repo="$1" name="$2" path="$3" rel="$4"
+    local sub="$repo/$path" moddir remaining=0 status=0
+    local gitdir_new=0 tree_empty=0 depth_flag=""
+    local -a cmd=(git -C "$repo" submodule update --init)
+
+    if submodule_is_shallow "$repo" "$name"; then
+        cmd+=(--depth 1)
+        depth_flag="--depth 1 "
+    fi
+    cmd+=(-- "$path")
+    local manual
+    manual="git -C $(printf '%q' "$repo") submodule update --init ${depth_flag}-- $(printf '%q' "$path")"
+
+    if [[ "$DEADLINE" -gt 0 ]]; then
+        remaining=$((DEADLINE - SECONDS))
+        if [[ "$remaining" -le 0 ]]; then
+            add_warning "skipped $rel: the ${BUDGET}s submodule budget is spent; run: $manual"
+            return 1
+        fi
+    fi
+
+    # Snapshot what exists now, so a failure removes only what this call made.
+    moddir="$(cd "$repo" && git rev-parse --git-path "modules/$name" 2>/dev/null || true)"
+    if [[ -n "$moddir" && "$moddir" != /* ]]; then
+        moddir="$repo/$moddir"
+    fi
+    if [[ -n "$moddir" && ! -e "$moddir" ]]; then
+        gitdir_new=1
+    fi
+    if [[ ! -e "$sub" ]] || [[ -z "$(ls -A "$sub" 2>/dev/null)" ]]; then
+        tree_empty=1
+    fi
+
+    run_capture run_bounded "$remaining" "${cmd[@]}" || status=$?
+    if [[ "$status" -eq 0 ]]; then
+        add_note "initialized $rel"
+        return 0
+    fi
+
+    if [[ "$gitdir_new" -eq 1 && -n "$moddir" ]]; then
+        rm -rf "$moddir"
+    fi
+    if [[ "$tree_empty" -eq 1 && -d "$sub" ]]; then
+        find "$sub" -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null || true
+    fi
+
+    if [[ "$status" -eq 124 || "$status" -eq 137 ]]; then
+        add_warning "could not initialize $rel within ${BUDGET}s (timed out; partial clone removed); run: $manual"
+    else
+        add_warning "could not initialize $rel ($(capture_reason)); run: $manual"
+    fi
+    return 1
+}
+
 # Populate a top-level submodule. One level only: nested submodules are left
 # alone here (they are vendored third-party trees, not this project's
 # concern) - unless the caller follows up with populate_nested, below.
 ensure_populated() {
-    local path="$1"
+    local name="$1" path="$2"
 
     if [[ -e "$REPO_ROOT/$path/.git" ]]; then
         # Already populated: never run `submodule update` over it, that would
@@ -153,13 +231,7 @@ ensure_populated() {
         return 0
     fi
 
-    if run_capture git -C "$REPO_ROOT" submodule update --init -- "$path"; then
-        add_note "initialized $path"
-        return 0
-    fi
-
-    add_warning "could not initialize $path ($(capture_reason)); run: git -C '$REPO_ROOT' submodule update --init -- '$path'"
-    return 1
+    init_submodule "$REPO_ROOT" "$name" "$path" "$path"
 }
 
 # Attach a populated submodule to $BRANCH, creating that branch where the
@@ -240,6 +312,18 @@ sync_submodule() {
         return 0
     fi
 
+    # A shallow submodule (`shallow = true`, populated at --depth 1) has no
+    # history to prove ancestry with: the gitlink commit is present but cut off
+    # from HEAD at the shallow boundary, so "gitlink is not an ancestor of HEAD"
+    # says nothing about local work. Only go on when HEAD is provably behind the
+    # gitlink (HEAD is an ancestor of it, e.g. after a fetch that connected the
+    # two); otherwise leave the submodule silently - the gitlink commit is in the
+    # object store, which is all this step can guarantee here.
+    if [[ "$(git -C "$sub" rev-parse --is-shallow-repository 2>/dev/null)" == "true" ]] \
+        && ! git -C "$sub" merge-base --is-ancestor "$head_sha" "$gitlink_sha"; then
+        return 0
+    fi
+
     behind="$(git -C "$sub" rev-list --count "$head_sha..$gitlink_sha" 2>/dev/null || echo "?")"
 
     if tree_is_dirty "$sub"; then
@@ -281,11 +365,8 @@ populate_nested() {
             continue
         fi
 
-        if run_capture git -C "$repo" submodule update --init -- "$path"; then
-            add_note "initialized $rel"
+        if init_submodule "$repo" "$name" "$path" "$rel"; then
             populate_nested "$sub"
-        else
-            add_warning "could not initialize $rel ($(capture_reason)); run: git -C '$repo' submodule update --init -- '$path'"
         fi
     done < <(submodule_entries "$repo")
 }
@@ -297,9 +378,19 @@ main() {
         finish
     fi
 
+    # One budget for the whole run, not per submodule: see submodule_budget.
+    BUDGET="$(submodule_budget)"
+    if [[ "$BUDGET" -gt 0 ]]; then
+        if have_timeout_tool; then
+            DEADLINE=$((SECONDS + BUDGET))
+        else
+            add_warning "neither timeout nor gtimeout is installed; the ${BUDGET}s submodule budget is not enforced (install GNU coreutils)"
+        fi
+    fi
+
     while IFS=$'\t' read -r name path; do
         [[ -n "$path" ]] || continue
-        if ensure_populated "$path"; then
+        if ensure_populated "$name" "$path"; then
             if [[ -n "$BRANCH" ]] && ensure_branch "$path"; then
                 sync_submodule "$path"
             fi

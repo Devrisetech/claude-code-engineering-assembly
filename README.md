@@ -45,7 +45,7 @@ Each plugin's own README documents its skills, configuration, and requirements.
 - [Claude Code](https://code.claude.com/docs/en/overview) with plugin support.
 - **Linux or macOS** for `git`, `atlassian-api-token` and `websearch-plus` (see [Plugins](#plugins)).
 - Per-plugin extras:
-  - **git**: `git` and `bash` 3.2 or newer. `jq` is optional. `gh` is optional, and only the `recap` skill's pull-request section uses it.
+  - **git**: `git` and `bash` 3.2 or newer. `jq` is optional. `timeout` (GNU coreutils) or `gtimeout` is optional, and needed only to enforce the submodule population budget. `gh` is optional, and only the `recap` skill's pull-request section uses it.
   - **implementation**: `adb` and an emulator or device for Android test runs.
   - **context7**: a Context7 API key in `MCP_CONTEXT7_API_KEY`.
   - **atlassian-api-token**: `base64(email:api_token)` in `MCP_ATLASSIAN_BASE64_ENCODED_EMAIL_AND_API_TOKEN`. The Jira skills' attachment transfer also needs `curl`, `jq`, `MCP_ATLASSIAN_ACCOUNT_USERNAME` and `MCP_ATLASSIAN_ACCOUNT_API_TOKEN`.

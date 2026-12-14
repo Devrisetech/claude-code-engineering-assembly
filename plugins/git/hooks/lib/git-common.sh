@@ -53,6 +53,73 @@ submodule_init_recursive() {
     return 1
 }
 
+# The wall-clock budget, in seconds, for populating ALL not-yet-populated
+# submodules in one run. It is shared by every submodule, and it is shorter than
+# the hook's own kill timeout (hooks.json), so a slow clone ends in a warning
+# instead of a kill that leaves a half-cloned submodule behind. When it is
+# spent, the remaining submodules are skipped with a warning that names the
+# command to run by hand. Not enforced when neither `timeout` nor `gtimeout` is
+# installed.
+#
+#   GIT_PLUGIN_SUBMODULE_INIT_BUDGET - seconds (default 240, capped at 270); 0 means no limit
+#
+# Prints the budget. A value that is not a whole number of at most 6 digits
+# falls back to the default.
+readonly SUBMODULE_INIT_BUDGET_DEFAULT=240
+readonly SUBMODULE_INIT_BUDGET_MAX=270
+submodule_budget() {
+    local value="${GIT_PLUGIN_SUBMODULE_INIT_BUDGET:-}"
+
+    if [[ "$value" =~ ^[0-9]{1,6}$ ]]; then
+        value="$((10#$value))"
+        # Longer than the hook's own 300s timeout would defeat the budget's purpose.
+        if [[ "$value" -gt "$SUBMODULE_INIT_BUDGET_MAX" ]]; then
+            value="$SUBMODULE_INIT_BUDGET_MAX"
+        fi
+        echo "$value"
+    else
+        echo "$SUBMODULE_INIT_BUDGET_DEFAULT"
+    fi
+}
+
+# Whether `.gitmodules` in repo $1 declares submodule $2 as `shallow = true`.
+# git itself honors that key only for the initial clone: the follow-up fetch of
+# the commit the superproject pins is full-depth unless --depth is passed too.
+submodule_is_shallow() {
+    local repo="$1" name="$2"
+
+    [[ "$(git -C "$repo" config -f "$repo/.gitmodules" --type=bool \
+        "submodule.$name.shallow" 2>/dev/null || true)" == "true" ]]
+}
+
+# Whether a command-timeout tool is available: GNU `timeout`, or `gtimeout` where
+# coreutils is installed under that name (macOS/Homebrew).
+have_timeout_tool() {
+    command -v timeout >/dev/null 2>&1 || command -v gtimeout >/dev/null 2>&1
+}
+
+# Run a command for at most $1 seconds (0 = no limit), killing its whole process
+# group so the git children it spawned die with it. Returns 124 on timeout (137
+# if it had to be KILLed). Without `timeout`/`gtimeout` the command runs unbounded.
+run_bounded() {
+    local secs="$1" tool=""
+    shift
+
+    if [[ "$secs" -gt 0 ]]; then
+        if command -v timeout >/dev/null 2>&1; then
+            tool=timeout
+        elif command -v gtimeout >/dev/null 2>&1; then
+            tool=gtimeout
+        fi
+    fi
+
+    if [[ -z "$tool" ]]; then
+        "$@"
+    else
+        "$tool" --kill-after=5 "$secs" "$@"
+    fi
+}
+
 # The per-session directory, keyed by session id so a session only ever sees its
 # own state and old sessions never overwrite it. It holds this session's latest
 # launch status (git.status).
