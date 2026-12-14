@@ -53,6 +53,60 @@ submodule_init_recursive() {
     return 1
 }
 
+# The wall-clock budget, in seconds, for populating ALL not-yet-populated
+# submodules in one run. It is shared by every submodule, and it is shorter than
+# the hook's own kill timeout (hooks.json), so a slow clone ends in a warning
+# instead of a kill that leaves a half-cloned submodule behind. When it is
+# spent, the remaining submodules are skipped with a warning that names the
+# command to run by hand. Not enforced when neither `timeout` nor `gtimeout` is
+# installed.
+#
+#   GIT_PLUGIN_SUBMODULE_INIT_BUDGET - seconds (default 240); 0 means no limit
+#
+# Prints the budget. A value that is not a whole number falls back to the default.
+readonly SUBMODULE_INIT_BUDGET_DEFAULT=240
+submodule_budget() {
+    local value="${GIT_PLUGIN_SUBMODULE_INIT_BUDGET:-}"
+
+    if [[ "$value" =~ ^[0-9]+$ ]]; then
+        echo "$((10#$value))"
+    else
+        echo "$SUBMODULE_INIT_BUDGET_DEFAULT"
+    fi
+}
+
+# Whether `.gitmodules` in repo $1 declares submodule $2 as `shallow = true`.
+# git itself honors that key only for the initial clone: the follow-up fetch of
+# the commit the superproject pins is full-depth unless --depth is passed too.
+submodule_is_shallow() {
+    local repo="$1" name="$2"
+
+    [[ "$(git -C "$repo" config -f "$repo/.gitmodules" --type=bool \
+        "submodule.$name.shallow" 2>/dev/null || true)" == "true" ]]
+}
+
+# Run a command for at most $1 seconds (0 = no limit), killing its whole process
+# group so the git children it spawned die with it. Returns 124 on timeout (137
+# if it had to be KILLed). Without `timeout`/`gtimeout` the command runs unbounded.
+run_bounded() {
+    local secs="$1" tool=""
+    shift
+
+    if [[ "$secs" -gt 0 ]]; then
+        if command -v timeout >/dev/null 2>&1; then
+            tool=timeout
+        elif command -v gtimeout >/dev/null 2>&1; then
+            tool=gtimeout
+        fi
+    fi
+
+    if [[ -z "$tool" ]]; then
+        "$@"
+    else
+        "$tool" --kill-after=5 "$secs" "$@"
+    fi
+}
+
 # The per-session directory, keyed by session id so a session only ever sees its
 # own state and old sessions never overwrite it. It holds this session's latest
 # launch status (git.status).

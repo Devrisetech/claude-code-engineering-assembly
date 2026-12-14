@@ -54,6 +54,8 @@ finishes, whether `claude` opened in the current directory or in a
 - `bash` 3.2 or newer — the macOS system `/bin/bash` qualifies
 - `jq` — optional. Without it the hook falls back to plain-text output and a `sed`-based
   payload parse, so nothing breaks.
+- `timeout` (GNU coreutils) or `gtimeout` — optional. Without either, the
+  [submodule population budget](#submodule-population-budget) is not enforced.
 
 The bundled `recap` skill additionally uses `gh` for its pull-request section (optional).
 
@@ -73,9 +75,10 @@ No settings, no `.local.md`, nothing to configure.
 | `SessionStart` (`startup`, `resume`) | `session-start.sh` | 300s | Fetches + prunes, then attaches the branch the session opened on and its submodules |
 
 Every run is fast-forward only, and every run exits 0. The 300s (5-minute) timeout
-follows the slowest operation the hook can reach: a first submodule clone over a slow
-link. A killed hook is not retried, so the budget is deliberately generous; a hook that
-finishes early costs nothing.
+is a backstop, not the budget: a killed hook is not retried and can leave a half-cloned
+submodule behind, so the one slow operation the hook can reach, populating submodules,
+stops itself first. It shares a [240s budget](#submodule-population-budget) across all
+submodules, which leaves room for the fetch step inside the 300s.
 
 ### Turning steps off
 
@@ -88,6 +91,22 @@ to turn that step into a no-op; unset/empty means enabled (the default):
 | `GIT_PLUGIN_WORKTREE_ATTACHED_MODE_DISABLED` | Skip the attach step; the fetch/prune still runs. |
 
 Set both to disable the plugin entirely.
+
+### Submodule population budget
+
+Populating a not-yet-populated submodule is a network clone, and a fresh worktree has
+none of its submodules yet. One shared time budget bounds all of them:
+
+| Variable | Effect |
+|---|---|
+| `GIT_PLUGIN_SUBMODULE_INIT_BUDGET` | Seconds allowed for populating every submodule in one run. Default `240`; `0` removes the limit. A value that is not a whole number is ignored. |
+
+A submodule whose clone outlives the budget is killed (with the git processes it
+started), the partial clone it left is removed so the next session retries from a clean
+state, and the run reports `could not initialize <path> within <N>s` with the command to
+run by hand. Submodules after it are skipped with the same hand-run command instead of
+being started. The budget needs `timeout` (GNU coreutils) or `gtimeout`; without either,
+population runs unbounded.
 
 ### Recursive submodule init
 
@@ -153,8 +172,15 @@ Runs against the tree the session actually opened in.
 3. **Fast-forward** that branch to the commit the superproject records for the submodule
    (the gitlink). If it can't fast-forward, it is left as is.
 
+A submodule declared `shallow = true` in `.gitmodules` is populated at `--depth 1`. git
+applies that key to the initial clone only; the follow-up fetch of the commit the
+superproject pins is otherwise full-history, which for a large vendored tree is gigabytes.
+The pinned commit is therefore present but cut off from the branch tip, so a shallow
+submodule's gitlink step is skipped rather than reported as local commits.
+
 Nothing here is destructive: `git submodule update` runs only over a not-yet-populated
-submodule, `git checkout -B` is never used, and the reconcile is fast-forward only.
+submodule, `git checkout -B` is never used, and the reconcile is fast-forward only. The
+one removal is the cleanup above, which deletes only what that failed run itself created.
 
 ### The attached-mode summary
 
@@ -230,6 +256,8 @@ tests/git/
 ├── test-merge-sync.sh
 ├── test-submodule-sync.sh
 ├── test-submodule-recursive.sh
+├── test-submodule-shallow.sh
+├── test-submodule-budget.sh
 ├── test-stale-session-branch.sh
 ├── test-detached-noop.sh
 ├── test-disable-switch.sh
