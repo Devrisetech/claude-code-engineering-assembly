@@ -61,16 +61,22 @@ submodule_init_recursive() {
 # command to run by hand. Not enforced when neither `timeout` nor `gtimeout` is
 # installed.
 #
-#   GIT_PLUGIN_SUBMODULE_INIT_BUDGET - seconds (default 240); 0 means no limit
+#   GIT_PLUGIN_SUBMODULE_INIT_BUDGET - seconds (default 240, capped at 270); 0 means no limit
 #
 # Prints the budget. A value that is not a whole number of at most 6 digits
 # falls back to the default.
 readonly SUBMODULE_INIT_BUDGET_DEFAULT=240
+readonly SUBMODULE_INIT_BUDGET_MAX=270
 submodule_budget() {
     local value="${GIT_PLUGIN_SUBMODULE_INIT_BUDGET:-}"
 
     if [[ "$value" =~ ^[0-9]{1,6}$ ]]; then
-        echo "$((10#$value))"
+        value="$((10#$value))"
+        # Longer than the hook's own 300s timeout would defeat the budget's purpose.
+        if [[ "$value" -gt "$SUBMODULE_INIT_BUDGET_MAX" ]]; then
+            value="$SUBMODULE_INIT_BUDGET_MAX"
+        fi
+        echo "$value"
     else
         echo "$SUBMODULE_INIT_BUDGET_DEFAULT"
     fi

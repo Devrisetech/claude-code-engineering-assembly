@@ -174,7 +174,8 @@ init_submodule() {
         depth_flag="--depth 1 "
     fi
     cmd+=(-- "$path")
-    local manual="git -C '$repo' submodule update --init ${depth_flag}-- '$path'"
+    local manual
+    manual="git -C $(printf '%q' "$repo") submodule update --init ${depth_flag}-- $(printf '%q' "$path")"
 
     if [[ "$DEADLINE" -gt 0 ]]; then
         remaining=$((DEADLINE - SECONDS))
@@ -379,8 +380,12 @@ main() {
 
     # One budget for the whole run, not per submodule: see submodule_budget.
     BUDGET="$(submodule_budget)"
-    if [[ "$BUDGET" -gt 0 ]] && have_timeout_tool; then
-        DEADLINE=$((SECONDS + BUDGET))
+    if [[ "$BUDGET" -gt 0 ]]; then
+        if have_timeout_tool; then
+            DEADLINE=$((SECONDS + BUDGET))
+        else
+            add_warning "neither timeout nor gtimeout is installed; the ${BUDGET}s submodule budget is not enforced (install GNU coreutils)"
+        fi
     fi
 
     while IFS=$'\t' read -r name path; do

@@ -99,14 +99,14 @@ none of its submodules yet. One shared time budget bounds all of them:
 
 | Variable | Effect |
 |---|---|
-| `GIT_PLUGIN_SUBMODULE_INIT_BUDGET` | Seconds allowed for populating every submodule in one run. Default `240`; `0` removes the limit. A value that is not a whole number of at most 6 digits is ignored. |
+| `GIT_PLUGIN_SUBMODULE_INIT_BUDGET` | Seconds allowed for populating every submodule in one run. Default `240`, capped at `270` (the hook itself is killed at 300s); `0` removes the limit. A value that is not a whole number of at most 6 digits is ignored. |
 
 A submodule whose clone outlives the budget is killed (with the git processes it
 started), the partial clone it left is removed so the next session retries from a clean
 state, and the run reports `could not initialize <path> within <N>s` with the command to
 run by hand. Submodules after it are skipped with the same hand-run command instead of
 being started. The budget needs `timeout` (GNU coreutils) or `gtimeout`; without either,
-population runs unbounded.
+population runs unbounded, and the run says so in a warning.
 
 ### Recursive submodule init
 
