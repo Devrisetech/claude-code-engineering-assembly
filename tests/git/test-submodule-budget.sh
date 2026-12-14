@@ -19,10 +19,10 @@ export GIT_ALLOW_PROTOCOL=file:hang
 SANDBOX="$(sandbox submodule-budget)"
 trap 'rm -rf "$SANDBOX"' EXIT
 
-# A remote helper that never answers, standing in for a stalled network. The odd
-# sleep length lets the test tell its own leftover process from any other.
+# A remote helper that never answers, standing in for a stalled network. It
+# records its PID so the test can tell its own leftover process from any other.
 mkdir "$SANDBOX/bin"
-printf '#!/bin/bash\nexec sleep 61\n' > "$SANDBOX/bin/git-remote-hang"
+printf '#!/bin/bash\necho $$ > "%s/helper.pid"\nexec sleep 61\n' "$SANDBOX" > "$SANDBOX/bin/git-remote-hang"
 chmod +x "$SANDBOX/bin/git-remote-hang"
 export PATH="$SANDBOX/bin:$PATH"
 
@@ -62,7 +62,7 @@ check "no module gitdir is left for slow" "no" \
       "$([[ -e "$CLONE/.git/modules/slow" ]] && echo yes || echo no)"
 check "fast is not populated" "no" "$([[ -e "$CLONE/fast/.git" ]] && echo yes || echo no)"
 check "the hung helper process was killed" "no" \
-      "$(pgrep -f 'sleep 61' >/dev/null && echo yes || echo no)"
+      "$(kill -0 "$(cat "$SANDBOX/helper.pid" 2>/dev/null)" 2>/dev/null && echo yes || echo no)"
 echo
 
 echo "--- once the cause is gone, the next run populates both ---"

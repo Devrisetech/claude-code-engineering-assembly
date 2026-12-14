@@ -99,7 +99,7 @@ none of its submodules yet. One shared time budget bounds all of them:
 
 | Variable | Effect |
 |---|---|
-| `GIT_PLUGIN_SUBMODULE_INIT_BUDGET` | Seconds allowed for populating every submodule in one run. Default `240`; `0` removes the limit. A value that is not a whole number is ignored. |
+| `GIT_PLUGIN_SUBMODULE_INIT_BUDGET` | Seconds allowed for populating every submodule in one run. Default `240`; `0` removes the limit. A value that is not a whole number of at most 6 digits is ignored. |
 
 A submodule whose clone outlives the budget is killed (with the git processes it
 started), the partial clone it left is removed so the next session retries from a clean
@@ -175,8 +175,9 @@ Runs against the tree the session actually opened in.
 A submodule declared `shallow = true` in `.gitmodules` is populated at `--depth 1`. git
 applies that key to the initial clone only; the follow-up fetch of the commit the
 superproject pins is otherwise full-history, which for a large vendored tree is gigabytes.
-The pinned commit is therefore present but cut off from the branch tip, so a shallow
-submodule's gitlink step is skipped rather than reported as local commits.
+The pinned commit is therefore present but cut off from the branch tip, so for a shallow
+submodule the gitlink step only fast-forwards when the submodule is provably behind the
+gitlink; otherwise it is left as is, without a note, rather than reported as local commits.
 
 Nothing here is destructive: `git submodule update` runs only over a not-yet-populated
 submodule, `git checkout -B` is never used, and the reconcile is fast-forward only. The

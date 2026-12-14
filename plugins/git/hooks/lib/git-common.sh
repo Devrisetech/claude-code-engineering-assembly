@@ -63,12 +63,13 @@ submodule_init_recursive() {
 #
 #   GIT_PLUGIN_SUBMODULE_INIT_BUDGET - seconds (default 240); 0 means no limit
 #
-# Prints the budget. A value that is not a whole number falls back to the default.
+# Prints the budget. A value that is not a whole number of at most 6 digits
+# falls back to the default.
 readonly SUBMODULE_INIT_BUDGET_DEFAULT=240
 submodule_budget() {
     local value="${GIT_PLUGIN_SUBMODULE_INIT_BUDGET:-}"
 
-    if [[ "$value" =~ ^[0-9]+$ ]]; then
+    if [[ "$value" =~ ^[0-9]{1,6}$ ]]; then
         echo "$((10#$value))"
     else
         echo "$SUBMODULE_INIT_BUDGET_DEFAULT"
@@ -83,6 +84,12 @@ submodule_is_shallow() {
 
     [[ "$(git -C "$repo" config -f "$repo/.gitmodules" --type=bool \
         "submodule.$name.shallow" 2>/dev/null || true)" == "true" ]]
+}
+
+# Whether a command-timeout tool is available: GNU `timeout`, or `gtimeout` where
+# coreutils is installed under that name (macOS/Homebrew).
+have_timeout_tool() {
+    command -v timeout >/dev/null 2>&1 || command -v gtimeout >/dev/null 2>&1
 }
 
 # Run a command for at most $1 seconds (0 = no limit), killing its whole process

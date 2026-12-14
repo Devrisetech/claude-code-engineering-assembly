@@ -57,6 +57,22 @@ check "and said nothing misleading about local commits" "no" \
 check "a second run is silent" "" "$(bash "$HOOKS/ensure-submodules.sh" -C "$CLONE" 2>&1)"
 echo
 
+echo "--- a shallow submodule still fast-forwards when the gitlink advances ---"
+advance_sub_origin "$SANDBOX" big s4
+NEW_PIN="$(git -C "$SANDBOX/big-seed" rev-parse HEAD)"
+git -C "$SANDBOX/seed/big" fetch -q origin
+git -C "$SANDBOX/seed/big" checkout -q "$NEW_PIN"
+git -C "$SANDBOX/seed" add big
+git -C "$SANDBOX/seed" commit -qm "advance big to s4"
+git -C "$SANDBOX/seed" push -q origin HEAD
+git -C "$CLONE" fetch -q origin
+git -C "$CLONE" merge --ff-only -q origin/main
+out="$(bash "$HOOKS/ensure-submodules.sh" -C "$CLONE" 2>&1)"
+check "big followed the new gitlink" "$NEW_PIN" "$(git -C "$CLONE/big" rev-parse HEAD)"
+check "and reported the fast-forward" "yes" \
+      "$([[ "$out" == *"fast-forwarded big"* ]] && echo yes || echo no)"
+echo
+
 echo "--- without 'shallow = true' the submodule keeps its full history ---"
 git -C "$SANDBOX/seed" config -f .gitmodules --unset submodule.big.shallow
 git -C "$SANDBOX/seed" add .gitmodules

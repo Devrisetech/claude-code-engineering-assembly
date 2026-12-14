@@ -312,11 +312,14 @@ sync_submodule() {
     fi
 
     # A shallow submodule (`shallow = true`, populated at --depth 1) has no
-    # history to prove ancestry with: the gitlink commit is present, but cut off
-    # from HEAD at the shallow boundary, so "not an ancestor" says nothing about
-    # local work and a fast-forward cannot connect. Leave it, silently - the
-    # gitlink commit is in the object store, which is all this step guarantees.
-    if [[ "$(git -C "$sub" rev-parse --is-shallow-repository 2>/dev/null)" == "true" ]]; then
+    # history to prove ancestry with: the gitlink commit is present but cut off
+    # from HEAD at the shallow boundary, so "gitlink is not an ancestor of HEAD"
+    # says nothing about local work. Only go on when HEAD is provably behind the
+    # gitlink (HEAD is an ancestor of it, e.g. after a fetch that connected the
+    # two); otherwise leave the submodule silently - the gitlink commit is in the
+    # object store, which is all this step can guarantee here.
+    if [[ "$(git -C "$sub" rev-parse --is-shallow-repository 2>/dev/null)" == "true" ]] \
+        && ! git -C "$sub" merge-base --is-ancestor "$head_sha" "$gitlink_sha"; then
         return 0
     fi
 
@@ -376,7 +379,7 @@ main() {
 
     # One budget for the whole run, not per submodule: see submodule_budget.
     BUDGET="$(submodule_budget)"
-    if [[ "$BUDGET" -gt 0 ]]; then
+    if [[ "$BUDGET" -gt 0 ]] && have_timeout_tool; then
         DEADLINE=$((SECONDS + BUDGET))
     fi
 
