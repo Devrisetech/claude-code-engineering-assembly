@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-A public Claude Code plugin marketplace owned by Devrise Technology. It contains a marketplace index and plugins. Each plugin ships whichever components it needs: skills, agents, hooks, MCP server definitions, and tests. There is no build system. Content is JSON, Markdown, and Bash. The `git` plugin has a Bash test suite, and `.github/workflows/` holds the superproject-notification workflow.
+A public Claude Code plugin marketplace owned by Devrise Technology. It contains a marketplace index and plugins. Each plugin ships whichever components it needs: skills, agents, hooks, MCP server definitions, and tests. There is no build system. Content is JSON, Markdown, and Bash. The `git` and `newrelic` plugins have Bash test suites, and `.github/workflows/` holds the superproject-notification workflow.
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
@@ -59,7 +59,7 @@ The root `README.md` is the public face of the repo. Keep it aligned with the co
 ### Development model
 
 1. Validate the marketplace and every manifest: `claude plugin validate .` (and `claude plugin validate plugins/<name>` for one plugin).
-2. When touching the `git` plugin, run its suite: `bash tests/git/run.sh`.
+2. When touching the `git` plugin, run its suite: `bash tests/git/run.sh`. When touching the `newrelic` plugin, run `bash tests/newrelic/run.sh`.
 3. Install locally and exercise the change:
 
    ```

@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "newrelic": {
+      "type": "http",
+      "url": "${NEW_RELIC_MCP_URL:-https://mcp.newrelic.com/mcp/}",
+      "headers": {
+        "api-key": "${NEW_RELIC_API_KEY}"
+      }
+    }
+  }
+}

@@ -1,7 +1,7 @@
 {
   "$schema": "https://www.schemastore.org/claude-code-marketplace.json",
   "name": "engineering-assembly",
-  "description": "Claude Code plugins for software engineering by Devrise Technology: QA test automation, git session housekeeping, and MCP server bundles for Context7, Atlassian and low-cost web search.",
+  "description": "Claude Code plugins for software engineering by Devrise Technology: QA test automation, git session housekeeping, and MCP server bundles for Context7, Atlassian, New Relic and low-cost web search.",
   "owner": {
     "name": "Devrise Technology",
     "email": "hello@devrisetech.com"
@@ -41,6 +41,13 @@
       "category": "development",
       "source": "./plugins/websearch-plus",
       "homepage": "https://github.com/Devrisetech/claude-code-engineering-assembly/tree/main/plugins/websearch-plus"
+    },
+    {
+      "name": "newrelic",
+      "description": "Integrates New Relic into Claude Code: bundles the New Relic remote MCP server (https://mcp.newrelic.com/mcp/, API key from NEW_RELIC_* env vars) for inspecting entities, NRQL, alerts, logs and traces, and injects a SessionStart instruction that routes every change through the NerdGraph GraphQL API, with the NerdGraph docs URL and a confirm-before-mutating rule.",
+      "category": "development",
+      "source": "./plugins/newrelic",
+      "homepage": "https://github.com/Devrisetech/claude-code-engineering-assembly/tree/main/plugins/newrelic"
     }
   ]
 }
