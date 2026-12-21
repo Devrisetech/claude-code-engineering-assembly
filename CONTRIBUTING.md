@@ -48,6 +48,7 @@ Run these before you push:
 ```bash
 claude plugin validate .            # marketplace and every plugin manifest
 bash tests/git/run.sh       # if you touched plugins/git
+bash tests/newrelic/run.sh  # if you touched plugins/newrelic
 ```
 
 Both must pass. Then install the plugin from your local marketplace and exercise the change in a real session.

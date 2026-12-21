@@ -1,0 +1,12 @@
+{
+  "name": "newrelic",
+  "description": "Integrates New Relic into Claude Code: bundles the New Relic remote MCP server (https://mcp.newrelic.com/mcp/, API key from NEW_RELIC_* env vars) for inspecting entities, NRQL, alerts, logs and traces, and injects a SessionStart instruction that routes every change through the NerdGraph GraphQL API, with the NerdGraph docs URL and a confirm-before-mutating rule.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Devrise Technology",
+    "email": "hello@devrisetech.com"
+  },
+  "homepage": "https://github.com/Devrisetech/claude-code-engineering-assembly/tree/main/plugins/newrelic",
+  "repository": "https://github.com/Devrisetech/claude-code-engineering-assembly",
+  "license": "MIT"
+}
